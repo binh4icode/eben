@@ -1,0 +1,262 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Space Invaders</title>
+
+    <style>
+      body {
+        text-align: center;
+        background-color: #111827;
+        color: white;
+        font-family: Arial;
+      }
+
+      canvas {
+        background-color: black;
+        border: 4px solid white;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Space Invaders</h1>
+    <p>Move: Left / Right Arrow | Shoot: Space</p>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <script>
+      let canvas = document.getElementById("gameCanvas");
+      let ctx = canvas.getContext("2d");
+
+      let keys = {};
+
+      let player = {
+        x: 370,
+        y: 450,
+        width: 60,
+        height: 20,
+        speed: 6,
+      };
+
+      let bullet = {
+        x: 0,
+        y: 0,
+        width: 5,
+        height: 15,
+        speed: 8,
+        active: false,
+      };
+
+      let aliens = [];
+      let alienRows = 4;
+      let alienCols = 8;
+      let alienWidth = 40;
+      let alienHeight = 25;
+      let alienSpeed = 1;
+      let alienDirection = 1;
+
+      let score = 0;
+      let gameOver = false;
+      let gameWon = false;
+
+      function createAliens() {
+        aliens = [];
+
+        for (let r = 0; r < alienRows; r++) {
+          for (let c = 0; c < alienCols; c++) {
+            aliens.push({
+              x: 80 + c * 70,
+              y: 60 + r * 50,
+              width: alienWidth,
+              height: alienHeight,
+              alive: true,
+            });
+          }
+        }
+      }
+
+      function drawPlayer() {
+        ctx.fillStyle = "lime";
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+
+        ctx.fillRect(player.x + 25, player.y - 15, 10, 15);
+      }
+
+      function drawBullet() {
+        if (bullet.active) {
+          ctx.fillStyle = "yellow";
+          ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+        }
+      }
+
+      function drawAliens() {
+        ctx.fillStyle = "red";
+
+        for (let i = 0; i < aliens.length; i++) {
+          let alien = aliens[i];
+
+          if (alien.alive) {
+            ctx.fillRect(alien.x, alien.y, alien.width, alien.height);
+
+            ctx.fillStyle = "white";
+            ctx.fillRect(alien.x + 8, alien.y + 8, 6, 6);
+            ctx.fillRect(alien.x + 26, alien.y + 8, 6, 6);
+
+            ctx.fillStyle = "red";
+          }
+        }
+      }
+
+      function drawScore() {
+        ctx.fillStyle = "white";
+        ctx.font = "24px Arial";
+        ctx.fillText("Score: " + score, 20, 30);
+      }
+
+      function movePlayer() {
+        if (keys["ArrowLeft"] && player.x > 0) {
+          player.x -= player.speed;
+        }
+
+        if (keys["ArrowRight"] && player.x + player.width < canvas.width) {
+          player.x += player.speed;
+        }
+      }
+
+      function shoot() {
+        if (!bullet.active) {
+          bullet.active = true;
+          bullet.x = player.x + player.width / 2 - bullet.width / 2;
+          bullet.y = player.y - bullet.height;
+        }
+      }
+
+      function moveBullet() {
+        if (bullet.active) {
+          bullet.y -= bullet.speed;
+
+          if (bullet.y < 0) {
+            bullet.active = false;
+          }
+        }
+      }
+
+      function moveAliens() {
+        let hitWall = false;
+
+        for (let i = 0; i < aliens.length; i++) {
+          let alien = aliens[i];
+
+          if (alien.alive) {
+            alien.x += alienSpeed * alienDirection;
+
+            if (alien.x <= 0 || alien.x + alien.width >= canvas.width) {
+              hitWall = true;
+            }
+          }
+        }
+
+        if (hitWall) {
+          alienDirection *= -1;
+
+          for (let i = 0; i < aliens.length; i++) {
+            aliens[i].y += 25;
+          }
+        }
+      }
+
+      function checkCollision(a, b) {
+        return (
+          a.x < b.x + b.width &&
+          a.x + a.width > b.x &&
+          a.y < b.y + b.height &&
+          a.y + a.height > b.y
+        );
+      }
+
+      function checkBulletHits() {
+        if (!bullet.active) {
+          return;
+        }
+
+        for (let i = 0; i < aliens.length; i++) {
+          let alien = aliens[i];
+
+          if (alien.alive && checkCollision(bullet, alien)) {
+            alien.alive = false;
+            bullet.active = false;
+            score += 10;
+            return;
+          }
+        }
+      }
+
+      function checkGameStatus() {
+        let aliensLeft = 0;
+
+        for (let i = 0; i < aliens.length; i++) {
+          if (aliens[i].alive) {
+            aliensLeft++;
+
+            if (aliens[i].y + aliens[i].height >= player.y) {
+              gameOver = true;
+            }
+          }
+        }
+
+        if (aliensLeft === 0) {
+          gameWon = true;
+        }
+      }
+
+      function drawGameOverText() {
+        ctx.font = "50px Arial";
+
+        if (gameOver) {
+          ctx.fillStyle = "red";
+          ctx.fillText("Game Over", 270, 260);
+        }
+
+        if (gameWon) {
+          ctx.fillStyle = "lime";
+          ctx.fillText("You Win!", 300, 260);
+        }
+      }
+
+      function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!gameOver && !gameWon) {
+          movePlayer();
+          moveBullet();
+          moveAliens();
+          checkBulletHits();
+          checkGameStatus();
+        }
+
+        drawScore();
+        drawPlayer();
+        drawBullet();
+        drawAliens();
+        drawGameOverText();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      document.addEventListener("keydown", function (event) {
+        keys[event.key] = true;
+
+        if (event.code === "Space") {
+          shoot();
+        }
+      });
+
+      document.addEventListener("keyup", function (event) {
+        keys[event.key] = false;
+      });
+
+      createAliens();
+      gameLoop();
+    </script>
+  </body>
+</html>

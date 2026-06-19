@@ -1,0 +1,246 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Mini Minecraft 2D</title>
+
+    <style>
+      body {
+        text-align: center;
+        background-color: #111827;
+        color: white;
+        font-family: Arial;
+      }
+
+      canvas {
+        background-color: skyblue;
+        border: 4px solid white;
+      }
+
+      button {
+        margin: 5px;
+        padding: 10px 18px;
+        font-size: 16px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Mini Minecraft 2D</h1>
+    <p>Move: A / D | Jump: W | Break block: Click | Place block: Right click</p>
+
+    <button onclick="selectedBlock = 'grass'">Grass</button>
+    <button onclick="selectedBlock = 'dirt'">Dirt</button>
+    <button onclick="selectedBlock = 'stone'">Stone</button>
+    <button onclick="selectedBlock = 'wood'">Wood</button>
+
+    <br /><br />
+
+    <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+    <script>
+      let canvas = document.getElementById("gameCanvas");
+      let ctx = canvas.getContext("2d");
+
+      let tileSize = 40;
+      let rows = 12;
+      let cols = 22;
+
+      let selectedBlock = "grass";
+
+      let keys = {};
+
+      let player = {
+        x: 100,
+        y: 100,
+        width: 30,
+        height: 50,
+        speed: 5,
+        velocityY: 0,
+        onGround: false,
+      };
+
+      let gravity = 0.8;
+
+      let world = [];
+
+      function createWorld() {
+        for (let r = 0; r < rows; r++) {
+          world[r] = [];
+
+          for (let c = 0; c < cols; c++) {
+            if (r > 8) {
+              world[r][c] = "dirt";
+            } else if (r === 8) {
+              world[r][c] = "grass";
+            } else {
+              world[r][c] = "";
+            }
+          }
+        }
+
+        world[7][5] = "wood";
+        world[6][5] = "wood";
+        world[5][5] = "wood";
+        world[4][4] = "leaf";
+        world[4][5] = "leaf";
+        world[4][6] = "leaf";
+        world[3][5] = "leaf";
+
+        world[8][12] = "stone";
+        world[7][12] = "stone";
+        world[8][13] = "stone";
+      }
+
+      function getBlockColor(block) {
+        if (block === "grass") return "green";
+        if (block === "dirt") return "saddlebrown";
+        if (block === "stone") return "gray";
+        if (block === "wood") return "#8B4513";
+        if (block === "leaf") return "darkgreen";
+        return "transparent";
+      }
+
+      function drawWorld() {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            let block = world[r][c];
+
+            if (block !== "") {
+              ctx.fillStyle = getBlockColor(block);
+              ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+
+              ctx.strokeStyle = "black";
+              ctx.strokeRect(c * tileSize, r * tileSize, tileSize, tileSize);
+            }
+          }
+        }
+      }
+
+      function drawPlayer() {
+        ctx.fillStyle = "orange";
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+
+        ctx.fillStyle = "black";
+        ctx.fillRect(player.x + 8, player.y + 12, 5, 5);
+        ctx.fillRect(player.x + 20, player.y + 12, 5, 5);
+      }
+
+      function isSolidBlockAtPixel(x, y) {
+        let col = Math.floor(x / tileSize);
+        let row = Math.floor(y / tileSize);
+
+        if (row < 0 || row >= rows || col < 0 || col >= cols) {
+          return false;
+        }
+
+        return world[row][col] !== "";
+      }
+
+      function movePlayer() {
+        if (keys["a"]) {
+          player.x -= player.speed;
+        }
+
+        if (keys["d"]) {
+          player.x += player.speed;
+        }
+
+        player.velocityY += gravity;
+        player.y += player.velocityY;
+
+        player.onGround = false;
+
+        if (
+          isSolidBlockAtPixel(player.x, player.y + player.height) ||
+          isSolidBlockAtPixel(player.x + player.width, player.y + player.height)
+        ) {
+          player.y =
+            Math.floor((player.y + player.height) / tileSize) * tileSize -
+            player.height;
+          player.velocityY = 0;
+          player.onGround = true;
+        }
+
+        if (player.x < 0) {
+          player.x = 0;
+        }
+
+        if (player.x + player.width > canvas.width) {
+          player.x = canvas.width - player.width;
+        }
+
+        if (player.y > canvas.height) {
+          player.x = 100;
+          player.y = 100;
+          player.velocityY = 0;
+        }
+      }
+
+      function breakBlock(mouseX, mouseY) {
+        let col = Math.floor(mouseX / tileSize);
+        let row = Math.floor(mouseY / tileSize);
+
+        if (row >= 0 && row < rows && col >= 0 && col < cols) {
+          world[row][col] = "";
+        }
+      }
+
+      function placeBlock(mouseX, mouseY) {
+        let col = Math.floor(mouseX / tileSize);
+        let row = Math.floor(mouseY / tileSize);
+
+        if (row >= 0 && row < rows && col >= 0 && col < cols) {
+          if (world[row][col] === "") {
+            world[row][col] = selectedBlock;
+          }
+        }
+      }
+
+      function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        movePlayer();
+        drawWorld();
+        drawPlayer();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      document.addEventListener("keydown", function (event) {
+        keys[event.key.toLowerCase()] = true;
+
+        if (event.key.toLowerCase() === "w" && player.onGround) {
+          player.velocityY = -14;
+        }
+      });
+
+      document.addEventListener("keyup", function (event) {
+        keys[event.key.toLowerCase()] = false;
+      });
+
+      canvas.addEventListener("click", function (event) {
+        let rect = canvas.getBoundingClientRect();
+        let mouseX = event.clientX - rect.left;
+        let mouseY = event.clientY - rect.top;
+
+        breakBlock(mouseX, mouseY);
+      });
+
+      canvas.addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+
+        let rect = canvas.getBoundingClientRect();
+        let mouseX = event.clientX - rect.left;
+        let mouseY = event.clientY - rect.top;
+
+        placeBlock(mouseX, mouseY);
+      });
+
+      createWorld();
+      gameLoop();
+    </script>
+  </body>
+</html>

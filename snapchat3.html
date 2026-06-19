@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GhostChat - Social App</title>
+    <style>
+      :root {
+        --snap-yellow: #fffc00;
+        --snap-dark: #111111;
+        --bg-light: #f7f7f8;
+        --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        --border-radius: 24px;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        background: var(--bg-light);
+        color: var(--snap-dark);
+        display: flex;
+        justify-content: center;
+      }
+
+      /* Mobile Container Sandbox Layout */
+      .app-container {
+        width: 100%;
+        max-width: 480px;
+        min-height: 100vh;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.05);
+        position: relative;
+      }
+
+      header {
+        background: var(--snap-yellow);
+        color: var(--snap-dark);
+        padding: 16px;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+      nav {
+        display: flex;
+        justify-content: space-around;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        padding: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        border-bottom: 1px solid #eee;
+      }
+
+      nav button {
+        background: transparent;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 14px;
+        color: #666;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      nav button.active-nav {
+        background: var(--snap-dark);
+        color: white;
+      }
+
+      .main-content {
+        flex: 1;
+        padding-bottom: 40px;
+      }
+
+      .page {
+        display: none;
+        padding: 16px;
+        animation: fadeIn 0.3s ease-in-out;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .active {
+        display: block;
+      }
+
+      .card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: var(--card-shadow);
+        border: 1px solid #f0f0f0;
+      }
+
+      h2 {
+        margin-top: 0;
+        font-weight: 800;
+        font-size: 22px;
+        letter-spacing: -0.5px;
+      }
+
+      input,
+      select {
+        padding: 14px 18px;
+        border-radius: 16px;
+        border: 1px solid #e0e0e0;
+        margin: 8px 0;
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 15px;
+        background: #f9f9f9;
+        transition: border 0.2s;
+      }
+
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--snap-dark);
+      }
+
+      .btn {
+        padding: 14px 20px;
+        border: none;
+        border-radius: 16px;
+        background: var(--snap-yellow);
+        color: var(--snap-dark);
+        font-weight: 700;
+        font-size: 15px;
+        cursor: pointer;
+        transition:
+          transform 0.1s ease,
+          background 0.2s;
+        width: 100%;
+        margin: 6px 0;
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn-dark {
+        background: var(--snap-dark);
+        color: white;
+      }
+
+      .btn-danger {
+        background: #ff3b30;
+        color: white;
+      }
+
+      /* Camera Engine Layout Styling */
+      .camera-box {
+        position: relative;
+        background: #000;
+        border-radius: 20px;
+        overflow: hidden;
+        aspect-ratio: 4/3;
+        margin-bottom: 15px;
+      }
+
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .recording-badge {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background: #ff3b30;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+        display: none;
+        animation: pulse 1s infinite alternate;
+      }
+
+      @keyframes pulse {
+        from {
+          opacity: 0.6;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .mode-switch {
+        display: flex;
+        background: #eee;
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 15px;
+      }
+
+      .mode-btn {
+        flex: 1;
+        padding: 8px;
+        border: none;
+        background: transparent;
+        font-weight: bold;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .mode-btn.active-mode {
+        background: white;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Stories Component Elements */
+      .stories {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        padding: 10px 4px 20px 4px;
+        scrollbar-width: none;
+      }
+
+      .stories::-webkit-scrollbar {
+        display: none;
+      }
+
+      .story-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: #555;
+      }
+
+      .story {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, #fffc00, #ff4fd8, #7c3aed);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 6px;
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px #ff4fd8;
+        cursor: pointer;
+      }
+
+      .story-inner {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: #eee;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+      }
+
+      /* Interactive Post Cards */
+      .post {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 16px;
+        margin-bottom: 20px;
+        box-shadow: var(--card-shadow);
+        border: 1px solid #f0f0f0;
+      }
+
+      .post-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .post-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .username {
+        font-weight: 700;
+        font-size: 15px;
+      }
+
+      .post-media {
+        width: 100%;
+        border-radius: 16px;
+        max-height: 400px;
+        object-fit: cover;
+      }
+
+      .caption {
+        margin: 12px 0;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+
+      .like-btn {
+        background: #f2f2f7;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Dual Chat Engine Elements */
+      .chat-window {
+        background: #fafafa;
+        height: 520px;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        box-shadow: var(--card-shadow);
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #eee;
+      }
+
+      .chat-top {
+        background: var(--snap-yellow);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .avatar-sm {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--snap-dark);
+        color: var(--snap-yellow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+
+      #messages {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .message {
+        padding: 12px 16px;
+        border-radius: 20px;
+        max-width: 75%;
+        font-size: 15px;
+        line-height: 1.4;
+        position: relative;
+        background: #e5e5ea;
+        align-self: flex-start;
+      }
+
+      .mine {
+        background: var(--snap-yellow);
+        align-self: flex-end;
+      }
+
+      .msg-time {
+        font-size: 10px;
+        color: #8e8e93;
+        margin-top: 4px;
+        text-align: right;
+      }
+
+      .chat-bottom {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        background: white;
+        border-top: 1px solid #eee;
+      }
+
+      .chat-bottom input {
+        flex: 1;
+        margin: 0;
+      }
+
+      .chat-bottom .btn {
+        width: auto;
+        margin: 0;
+        padding: 0 20px;
+      }
+
+      .small {
+        font-size: 12px;
+        color: #888;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-container">
+      <header>GhostChat</header>
+
+      <nav>
+        <button id="nav-home" class="active-nav" onclick="showPage('home')">
+          Home
+        </button>
+        <button id="nav-cameraPage" onclick="showPage('cameraPage')">
+          Camera
+        </button>
+        <button id="nav-chatPage" onclick="showPage('chatPage')">Chat</button>
+        <button id="nav-profilePage" onclick="showPage('profilePage')">
+          Profile
+        </button>
+      </nav>
+
+      <div class="main-content">
+        <div id="home" class="page active">
+          <div class="stories" id="stories"></div>
+          <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0" />
+          <div id="posts"></div>
+        </div>
+
+        <div id="cameraPage" class="page">
+          <div class="card">
+            <h2>Capture</h2>
+
+            <div class="mode-switch">
+              <button
+                class="mode-btn active-mode"
+                id="photoModeBtn"
+                onclick="setCameraMode('photo')"
+              >
+                Photo
+              </button>
+              <button
+                class="mode-btn"
+                id="videoModeBtn"
+                onclick="setCameraMode('video')"
+              >
+                Video
+              </button>
+            </div>
+
+            <div class="camera-box">
+              <div class="recording-badge" id="recordingBadge">● REC</div>
+              <video id="camera" autoplay muted playsinline></video>
+            </div>
+
+            <canvas id="canvas" style="display: none"></canvas>
+            <input id="captionInput" placeholder="Add a catchy caption..." />
+            <button
+              class="btn btn-dark"
+              id="captureBtn"
+              onclick="handleCapture()"
+            >
+              Take Photo
+            </button>
+            <button
+              class="btn"
+              style="background: #f0f0f0"
+              onclick="addStory()"
+            >
+              Add to Story
+            </button>
+          </div>
+        </div>
+
+        <div id="chatPage" class="page">
+          <div class="card" style="padding: 16px">
+            <div style="display: flex; gap: 10px">
+              <div style="flex: 1">
+                <label class="small">You are:</label>
+                <select id="currentUser" onchange="updateChat()">
+                  <option value="you">You</option>
+                  <option value="alex">Alex</option>
+                  <option value="mia">Mia</option>
+                  <option value="jay">Jay</option>
+                </select>
+              </div>
+              <div style="flex: 1">
+                <label class="small">Chatting with:</label>
+                <select id="chatWith" onchange="updateChat()">
+                  <option value="alex">Alex</option>
+                  <option value="mia">Mia</option>
+                  <option value="jay">Jay</option>
+                  <option value="you">You</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-window">
+            <div class="chat-top">
+              <div class="avatar-sm">👻</div>
+              <div>
+                <div id="chatName" style="font-weight: 800">Alex</div>
+                <div class="small" style="color: rgba(0, 0, 0, 0.6)">
+                  Active Now
+                </div>
+              </div>
+            </div>
+
+            <div id="messages"></div>
+
+            <div class="chat-bottom">
+              <input
+                id="messageInput"
+                placeholder="Send a chat..."
+                onkeydown="enterSend(event)"
+              />
+              <button class="btn" onclick="sendMessage()">➤</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="profilePage" class="page">
+          <div class="card" style="text-align: center">
+            <div
+              class="avatar-sm"
+              style="
+                width: 70px;
+                height: 70px;
+                margin: 10px auto;
+                font-size: 35px;
+              "
+            >
+              👻
+            </div>
+            <h2 style="margin-bottom: 4px">@you</h2>
+            <p class="small" style="margin-bottom: 24px">
+              GhostChat Tester Profile
+            </p>
+
+            <button class="btn btn-danger" onclick="clearData()">
+              Reset Application Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let camera = document.getElementById("camera");
+      let canvas = document.getElementById("canvas");
+      let postsDiv = document.getElementById("posts");
+      let storiesDiv = document.getElementById("stories");
+      let captureBtn = document.getElementById("captureBtn");
+      let recordingBadge = document.getElementById("recordingBadge");
+
+      let stream;
+      let mediaRecorder;
+      let videoChunks = [];
+      let currentMode = "photo"; // 'photo' or 'video'
+      let isRecording = false;
+
+      let posts = JSON.parse(localStorage.getItem("posts")) || [];
+      let stories = JSON.parse(localStorage.getItem("stories")) || [
+        { user: "You", avatar: "😎" },
+        { user: "Alex", avatar: "🦊" },
+        { user: "Mia", avatar: "👑" },
+        { user: "Jay", avatar: "🛹" },
+      ];
+      let messages = JSON.parse(localStorage.getItem("messages")) || [];
+
+      function showPage(pageId) {
+        let pages = document.getElementsByClassName("page");
+        for (let i = 0; i < pages.length; i++) {
+          pages[i].classList.remove("active");
+        }
+        document.getElementById(pageId).classList.add("active");
+
+        // Update Nav Class active highlighting
+        let navButtons = document.querySelectorAll("nav button");
+        navButtons.forEach((btn) => btn.classList.remove("active-nav"));
+        document.getElementById(`nav-${pageId}`).classList.add("active-nav");
+      }
+
+      async function startCamera() {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: true,
+          });
+          camera.srcObject = stream;
+        } catch (error) {
+          console.warn("Camera access denied or unvailable:", error);
+        }
+      }
+
+      function setCameraMode(mode) {
+        currentMode = mode;
+        document
+          .getElementById("photoModeBtn")
+          .classList.toggle("active-mode", mode === "photo");
+        document
+          .getElementById("videoModeBtn")
+          .classList.toggle("active-mode", mode === "video");
+
+        if (mode === "photo") {
+          captureBtn.innerText = "Take Photo";
+          captureBtn.className = "btn btn-dark";
+        } else {
+          captureBtn.innerText = "Record Video";
+          captureBtn.className = "btn btn-danger";
+        }
+      }
+
+      function handleCapture() {
+        if (currentMode === "photo") {
+          takePhoto();
+        } else {
+          if (!isRecording) {
+            startRecording();
+          } else {
+            stopRecording();
+          }
+        }
+      }
+
+      function takePhoto() {
+        if (!stream)
+          return alert("Please activate and permit device camera features.");
+
+        let context = canvas.getContext("2d");
+        canvas.width = camera.videoWidth || 640;
+        canvas.height = camera.videoHeight || 480;
+        context.drawImage(camera, 0, 0, canvas.width, canvas.height);
+
+        let lastPhoto = canvas.toDataURL("image/png");
+        let caption = document.getElementById("captionInput").value;
+
+        posts.unshift({
+          type: "image",
+          url: lastPhoto,
+          user: "you",
+          caption: caption,
+          likes: 0,
+        });
+
+        finalizePost();
+      }
+
+      function startRecording() {
+        if (!stream)
+          return alert("Please activate and permit device camera features.");
+
+        videoChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        isRecording = true;
+        recordingBadge.style.display = "block";
+        captureBtn.innerText = "Stop & Save Video";
+
+        mediaRecorder.ondataavailable = (e) => videoChunks.push(e.data);
+
+        mediaRecorder.onstop = () => {
+          let videoBlob = new Blob(videoChunks, { type: "video/webm" });
+          let videoURL = URL.createObjectURL(videoBlob);
+          let caption = document.getElementById("captionInput").value;
+
+          posts.unshift({
+            type: "video",
+            url: videoURL,
+            user: "you",
+            caption: caption,
+            likes: 0,
+            isBlob: true, // Flags that it relies on active session state object links
+          });
+
+          finalizePost();
+          isRecording = false;
+          recordingBadge.style.display = "none";
+          setCameraMode("video");
+        };
+
+        mediaRecorder.start();
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
+      }
+
+      function finalizePost() {
+        document.getElementById("captionInput").value = "";
+        saveData();
+        renderPosts();
+        showPage("home");
+      }
+
+      function addStory() {
+        stories.unshift({
+          user: "Your Story",
+          avatar: "✨",
+        });
+        saveData();
+        renderStories();
+        showPage("home");
+      }
+
+      function renderStories() {
+        storiesDiv.innerHTML = "";
+        stories.forEach((story) => {
+          let wrap = document.createElement("div");
+          wrap.className = "story-wrapper";
+          wrap.innerHTML = `
+          <div class="story">
+            <div class="story-inner">${story.avatar || "👤"}</div>
+          </div>
+          <div>${story.user}</div>
+        `;
+          storiesDiv.appendChild(wrap);
+        });
+      }
+
+      function renderPosts() {
+        postsDiv.innerHTML = "";
+        if (posts.length === 0) {
+          postsDiv.innerHTML = `<p class="small" style="text-align:center; margin-top:40px;">No updates found. Snap a moment to populate feed!</p>`;
+          return;
+        }
+
+        posts.forEach((post, i) => {
+          let div = document.createElement("div");
+          div.className = "post";
+
+          let mediaElement = "";
+          if (post.type === "image") {
+            mediaElement = `<img class="post-media" src="${post.url}">`;
+          } else {
+            // Fallback notice if object blob URLs expired across hard refreshes
+            mediaElement =
+              post.isBlob && !post.url.startsWith("blob:")
+                ? `<div style="background:#eee; padding:20px; border-radius:12px; text-align:center;" class="small">Video Session Expired</div>`
+                : `<video class="post-media" src="${post.url}" controls></video>`;
+          }
+
+          div.innerHTML = `
+          <div class="post-header">
+            <div class="post-avatar">👻</div>
+            <div class="username">@${post.user}</div>
+          </div>
+          ${mediaElement}
+          <div class="caption">${post.caption ? post.caption : ""}</div>
+          <button class="like-btn" onclick="likePost(${i})">❤️ <span>${post.likes}</span></button>
+        `;
+          postsDiv.appendChild(div);
+        });
+      }
+
+      function likePost(index) {
+        posts[index].likes++;
+        saveData();
+        renderPosts();
+      }
+
+      function sendMessage() {
+        let from = document.getElementById("currentUser").value;
+        let to = document.getElementById("chatWith").value;
+        let text = document.getElementById("messageInput").value;
+
+        if (!text.trim()) return;
+
+        messages.push({
+          from: from,
+          to: to,
+          text: text,
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
+
+        document.getElementById("messageInput").value = "";
+        saveData();
+        renderMessages();
+      }
+
+      function renderMessages() {
+        let currentUser = document.getElementById("currentUser").value;
+        let chatWith = document.getElementById("chatWith").value;
+        let messagesDiv = document.getElementById("messages");
+
+        messagesDiv.innerHTML = "";
+
+        messages.forEach((msg) => {
+          let isThisChat =
+            (msg.from === currentUser && msg.to === chatWith) ||
+            (msg.from === chatWith && msg.to === currentUser);
+
+          if (isThisChat) {
+            let div = document.createElement("div");
+            div.className = "message";
+            if (msg.from === currentUser) div.classList.add("mine");
+
+            div.innerHTML = `
+            ${msg.text}
+            <div class="msg-time">${msg.time}</div>
+          `;
+            messagesDiv.appendChild(div);
+          }
+        });
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+
+      function updateChat() {
+        let chatWith = document.getElementById("chatWith").value;
+        document.getElementById("chatName").innerText =
+          chatWith.charAt(0).toUpperCase() + chatWith.slice(1);
+        renderMessages();
+      }
+
+      function enterSend(event) {
+        if (event.key === "Enter") sendMessage();
+      }
+
+      function saveData() {
+        localStorage.setItem("posts", JSON.stringify(posts));
+        localStorage.setItem("stories", JSON.stringify(stories));
+        localStorage.setItem("messages", JSON.stringify(messages));
+      }
+
+      function clearData() {
+        if (confirm("Are you sure you want to clean up application storage?")) {
+          localStorage.clear();
+          location.reload();
+        }
+      }
+
+      // Initialization Sequence
+      startCamera();
+      renderStories();
+      renderPosts();
+      updateChat();
+    </script>
+  </body>
+</html>

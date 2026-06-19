@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+  <head>
+    <title>2D Fighting Game</title>
+
+    <style>
+      body {
+        text-align: center;
+        font-family: Arial;
+        background-color: #111827;
+        color: white;
+      }
+
+      canvas {
+        background-color: #87ceeb;
+        border: 4px solid white;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>2D Fighting Game</h1>
+    <p>Player 1: A/D move, W jump, F attack</p>
+    <p>Player 2: Arrow keys move, Up jump, L attack</p>
+
+    <canvas id="gameCanvas" width="900" height="450"></canvas>
+
+    <script>
+      let canvas = document.getElementById("gameCanvas");
+      let ctx = canvas.getContext("2d");
+
+      let keys = {};
+
+      let player1 = {
+        x: 150,
+        y: 320,
+        width: 50,
+        height: 80,
+        color: "red",
+        health: 100,
+        velocityY: 0,
+        attacking: false,
+      };
+
+      let player2 = {
+        x: 700,
+        y: 320,
+        width: 50,
+        height: 80,
+        color: "blue",
+        health: 100,
+        velocityY: 0,
+        attacking: false,
+      };
+
+      let ground = 400;
+      let gravity = 0.7;
+      let gameOver = false;
+
+      function drawPlayer(player) {
+        ctx.fillStyle = player.color;
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+
+        if (player.attacking) {
+          ctx.fillStyle = "yellow";
+
+          if (player === player1) {
+            ctx.fillRect(player.x + player.width, player.y + 25, 35, 20);
+          } else {
+            ctx.fillRect(player.x - 35, player.y + 25, 35, 20);
+          }
+        }
+      }
+
+      function drawHealthBars() {
+        ctx.fillStyle = "red";
+        ctx.fillRect(30, 30, 300, 25);
+        ctx.fillRect(570, 30, 300, 25);
+
+        ctx.fillStyle = "lime";
+        ctx.fillRect(30, 30, player1.health * 3, 25);
+        ctx.fillRect(570, 30, player2.health * 3, 25);
+
+        ctx.fillStyle = "white";
+        ctx.font = "20px Arial";
+        ctx.fillText("Player 1", 30, 25);
+        ctx.fillText("Player 2", 570, 25);
+      }
+
+      function updatePlayer(player) {
+        player.velocityY += gravity;
+        player.y += player.velocityY;
+
+        if (player.y + player.height >= ground) {
+          player.y = ground - player.height;
+          player.velocityY = 0;
+        }
+      }
+
+      function attack(attacker, defender) {
+        if (attacker.attacking) {
+          return;
+        }
+
+        attacker.attacking = true;
+
+        let attackBox;
+
+        if (attacker === player1) {
+          attackBox = {
+            x: attacker.x + attacker.width,
+            y: attacker.y + 25,
+            width: 35,
+            height: 20,
+          };
+        } else {
+          attackBox = {
+            x: attacker.x - 35,
+            y: attacker.y + 25,
+            width: 35,
+            height: 20,
+          };
+        }
+
+        if (isColliding(attackBox, defender)) {
+          defender.health -= 10;
+
+          if (defender.health < 0) {
+            defender.health = 0;
+          }
+        }
+
+        setTimeout(function () {
+          attacker.attacking = false;
+        }, 200);
+      }
+
+      function isColliding(a, b) {
+        return (
+          a.x < b.x + b.width &&
+          a.x + a.width > b.x &&
+          a.y < b.y + b.height &&
+          a.y + a.height > b.y
+        );
+      }
+
+      function checkWinner() {
+        if (player1.health <= 0) {
+          gameOver = true;
+          ctx.fillStyle = "white";
+          ctx.font = "50px Arial";
+          ctx.fillText("Player 2 Wins!", 300, 220);
+        }
+
+        if (player2.health <= 0) {
+          gameOver = true;
+          ctx.fillStyle = "white";
+          ctx.font = "50px Arial";
+          ctx.fillText("Player 1 Wins!", 300, 220);
+        }
+      }
+
+      function gameLoop() {
+        if (gameOver) {
+          return;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#228B22";
+        ctx.fillRect(0, ground, canvas.width, 50);
+
+        if (keys["a"]) {
+          player1.x -= 5;
+        }
+
+        if (keys["d"]) {
+          player1.x += 5;
+        }
+
+        if (keys["ArrowLeft"]) {
+          player2.x -= 5;
+        }
+
+        if (keys["ArrowRight"]) {
+          player2.x += 5;
+        }
+
+        updatePlayer(player1);
+        updatePlayer(player2);
+
+        drawHealthBars();
+        drawPlayer(player1);
+        drawPlayer(player2);
+
+        checkWinner();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      document.addEventListener("keydown", function (event) {
+        keys[event.key] = true;
+
+        if (event.key === "w" && player1.y + player1.height >= ground) {
+          player1.velocityY = -15;
+        }
+
+        if (event.key === "ArrowUp" && player2.y + player2.height >= ground) {
+          player2.velocityY = -15;
+        }
+
+        if (event.key === "f") {
+          attack(player1, player2);
+        }
+
+        if (event.key === "l") {
+          attack(player2, player1);
+        }
+      });
+
+      document.addEventListener("keyup", function (event) {
+        keys[event.key] = false;
+      });
+
+      gameLoop();
+    </script>
+  </body>
+</html>
